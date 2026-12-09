@@ -1,0 +1,133 @@
+package org.delcom.ifs25009springbootplantcare;
+
+import org.delcom.ifs25009springbootplantcare.adapter.ai.GeminiAiDiagnosisClient;
+import org.delcom.ifs25009springbootplantcare.adapter.repository.*;
+import org.delcom.ifs25009springbootplantcare.adapter.storage.LocalFileStorage;
+import org.delcom.ifs25009springbootplantcare.domain.entity.*;
+import org.delcom.ifs25009springbootplantcare.domain.exception.DomainException;
+import org.delcom.ifs25009springbootplantcare.usecase.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+import javax.sql.DataSource;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PlantCareApplicationTests {
+    private DataSource dataSource;
+    private JdbcUserRepository userRepo;
+    private JdbcPlantRepository plantRepo;
+    private JdbcCareLogRepository careLogRepo;
+    private JdbcDiagnosisRepository diagnosisRepo;
+    private LocalFileStorage fileStorage;
+    private AuthUseCase authUseCase;
+    private PlantUseCase plantUseCase;
+    private CareLogUseCase careLogUseCase;
+    private DiagnosisUseCase diagnosisUseCase;
+    private AdminUseCase adminUseCase;
+
+    @BeforeEach
+    void setup(@TempDir Path tempDir) throws Exception {
+        String dbName = "testdb_" + UUID.randomUUID().toString().replace("-", "");
+        DriverManagerDataSource ds = new DriverManagerDataSource();
+        ds.setDriverClassName("org.h2.Driver");
+        ds.setUrl("jdbc:h2:mem:" + dbName + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1");
+        ds.setUsername("sa");
+        ds.setPassword("");
+        this.dataSource = ds;
+
+        new SchemaInitializer(ds).initialize();
+
+        this.userRepo = new JdbcUserRepository(ds);
+        this.plantRepo = new JdbcPlantRepository(ds);
+        this.careLogRepo = new JdbcCareLogRepository(ds);
+        this.diagnosisRepo = new JdbcDiagnosisRepository(ds);
+        this.fileStorage = new LocalFileStorage(tempDir.toString());
+
+        this.authUseCase = new AuthUseCase(userRepo);
+        this.plantUseCase = new PlantUseCase(plantRepo);
+        this.careLogUseCase = new CareLogUseCase(careLogRepo, plantRepo);
+        GeminiAiDiagnosisClient aiClient = new GeminiAiDiagnosisClient("", "gemini-2.5-flash");
+        this.diagnosisUseCase = new DiagnosisUseCase(diagnosisRepo, plantRepo, fileStorage, aiClient);
+        this.adminUseCase = new AdminUseCase(userRepo, careLogRepo, diagnosisRepo);
+    }
+
+    @Test
+    void testAuthRegisterLoginProfileAndAdminRole() {
+        User user = authUseCase.register("Wise Napitupulu", "wise@del.ac.id", "secret123");
+        assertNotNull(user.id());
+        assertEquals(User.Role.USER, user.role());
+
+        assertThrows(DomainException.class, () -> authUseCase.register("Dup", "wise@del.ac.id", "secret123"));
+        assertThrows(DomainException.class, () -> authUseCase.login("wise@del.ac.id", "wrongpass"));
+
+        User loggedIn = authUseCase.login("wise@del.ac.id", "secret123");
+        assertEquals("Wise Napitupulu", loggedIn.fullName());
+
+        User updated = authUseCase.updateProfile(user.id(), "Wise D. P. Napitupulu", "/uploads/avatar.png", "newpass123");
+        assertEquals("Wise D. P. Napitupulu", updated.fullName());
+        assertEquals("/uploads/avatar.png", updated.photoPath());
+        assertNotNull(authUseCase.login("wise@del.ac.id", "newpass123"));
+
+        adminUseCase.setUserRole(user.id(), User.Role.ADMIN);
+        assertEquals(User.Role.ADMIN, adminUseCase.listUsers().getFirst().role());
+    }
+
+    @Test
+    void testPlantCrudWateringCareLogAndDiagnosisSync() {
+        User user = authUseCase.register("Gardener", "gardener@del.ac.id", "pass123");
+
+        Plant created = plantUseCase.save(user.id(), new Plant(
+                null, user.id(), "Monstera Deliciosa", "Araceae",
+                Plant.Placement.INDOOR, 4, LocalDate.now().minusDays(2), null,
+                Plant.HealthStatus.HEALTHY, null, null));
+        assertEquals(LocalDate.now().plusDays(2), created.nextWateringDate());
+
+        CareLog log = careLogUseCase.record(user.id(), created.id(), CareLog.Type.WATERING, "Disiram pagi", "/uploads/water.jpg");
+        assertEquals(CareLog.Type.WATERING, log.activityType());
+        assertEquals(1, careLogUseCase.list(user.id()).size());
+
+        Plant afterWater = plantUseCase.list(user.id()).getFirst();
+        assertEquals(LocalDate.now().plusDays(4), afterWater.nextWateringDate());
+        assertEquals(Plant.HealthStatus.HEALTHY, afterWater.healthStatus());
+
+        byte[] fakeImg = "fake-leaf-bytes".getBytes(StandardCharsets.UTF_8);
+        Diagnosis diag = diagnosisUseCase.diagnose(user.id(), created.id(), "daun menguning dan bercak coklat", fakeImg, "leaf.png", "image/png");
+        assertNotNull(diag.diseaseName());
+        assertTrue(diag.confidence() > 0.5);
+        assertEquals(1, diagnosisUseCase.list(user.id()).size());
+
+        Plant afterDiag = plantUseCase.list(user.id()).getFirst();
+        assertEquals(Plant.HealthStatus.SICK, afterDiag.healthStatus());
+
+        assertEquals(1, adminUseCase.allCareLogs().size());
+        assertEquals(1, adminUseCase.allDiagnoses().size());
+
+        plantUseCase.delete(user.id(), created.id());
+        assertTrue(plantUseCase.list(user.id()).isEmpty());
+    }
+
+    @Test
+    void testLocalFileStorage() {
+        String webPath = fileStorage.store("sample leaf.png", new byte[]{1, 2, 3, 4});
+        assertTrue(webPath.startsWith("/uploads/"));
+        Path resolved = fileStorage.resolve(webPath);
+        assertTrue(resolved.toFile().exists());
+    }
+
+    @Test
+    void testDemoSeederIdempotent() {
+        DemoDataSeeder seeder = new DemoDataSeeder(userRepo, plantRepo, careLogRepo, diagnosisRepo, true);
+        seeder.seed();
+        int countFirst = userRepo.findAll().size();
+        assertTrue(countFirst >= 2);
+        seeder.seed();
+        assertEquals(countFirst, userRepo.findAll().size());
+    }
+}

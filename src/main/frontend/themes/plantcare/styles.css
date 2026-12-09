@@ -1,0 +1,165 @@
+html {
+  --lumo-font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --lumo-primary-color: #1B4332;
+  --lumo-primary-color-50pct: rgba(27, 67, 50, 0.5);
+  --lumo-primary-color-10pct: rgba(27, 67, 50, 0.1);
+  --lumo-primary-text-color: #1B4332;
+  --lumo-success-color: #2D6A4F;
+  --lumo-success-text-color: #166534;
+  --lumo-error-color: #DC2626;
+  --lumo-border-radius-m: 12px;
+  --lumo-border-radius-l: 16px;
+  --lumo-base-color: #FFFFFF;
+
+  --pc-primary: #1B4332;
+  --pc-primary-mid: #2D6A4F;
+  --pc-accent: #40916C;
+  --pc-surface: #FFFFFF;
+  --pc-bg: #F4F7F4;
+  --pc-border: #DCE5DE;
+  --pc-text: #102A1E;
+  --pc-text-muted: #526B5E;
+}
+
+body {
+  background-color: var(--pc-bg);
+  color: var(--pc-text);
+  margin: 0;
+}
+
+vaadin-app-layout::part(navbar) {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--pc-border);
+  padding: 0.4rem 1rem;
+}
+
+vaadin-app-layout::part(drawer) {
+  background: linear-gradient(180deg, #1B4332 0%, #122E22 100%);
+  color: #FFFFFF;
+  border-right: none;
+}
+
+.pc-brand-box {
+  padding: 1.35rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pc-brand-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.pc-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.72rem 1rem;
+  margin: 0.2rem 0.75rem;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.84) !important;
+  text-decoration: none !important;
+  font-weight: 500;
+  font-size: 0.92rem;
+  transition: all 0.18s ease;
+}
+
+.pc-nav-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF !important;
+}
+
+.pc-nav-item[highlight] {
+  background: #40916C;
+  color: #FFFFFF !important;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+.pc-page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  gap: 1.25rem;
+}
+
+.pc-hero-banner {
+  background: linear-gradient(135deg, #1B4332 0%, #2D6A4F 60%, #40916C 100%);
+  color: #FFFFFF;
+  border-radius: 20px;
+  padding: 1.75rem 2rem;
+  box-shadow: 0 10px 28px rgba(27, 67, 50, 0.18);
+}
+
+.pc-card {
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 2px 10px rgba(16, 42, 30, 0.04);
+}
+
+.pc-kpi-card {
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+  border-radius: 16px;
+  padding: 1.15rem 1.35rem;
+  flex: 1 1 200px;
+  box-shadow: 0 2px 8px rgba(16, 42, 30, 0.03);
+}
+
+.pc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.pc-badge-healthy { background: #DCFCE7; color: #166534; }
+.pc-badge-water { background: #DBEAFE; color: #1E40AF; }
+.pc-badge-sick { background: #FEF3C7; color: #92400E; }
+.pc-badge-critical { background: #FEE2E2; color: #991B1B; }
+.pc-badge-neutral { background: #E8F0EA; color: #1B4332; }
+
+.pc-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid var(--pc-border);
+  cursor: pointer;
+}
+
+vaadin-grid {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--pc-border);
+  background: #FFFFFF;
+}
+
+.pc-auth-bg {
+  min-height: 100vh;
+  background: radial-gradient(circle at top right, #D8F3DC 0%, #F4F7F4 48%, #E9F2EC 100%);
+}
+
+.pc-auth-card {
+  width: 100%;
+  max-width: 430px;
+  background: #FFFFFF;
+  border: 1px solid var(--pc-border);
+  border-radius: 22px;
+  padding: 2.25rem;
+  box-shadow: 0 18px 40px rgba(27, 67, 50, 0.1);
+}

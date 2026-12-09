@@ -1,0 +1,21 @@
+server:
+  port: ${PORT:8080}
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/proyek_pbo2026_plantcare}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+app:
+  upload-dir: ${UPLOAD_DIR:uploads}
+  root:
+    username: ${ROOT_USERNAME:admin}
+    password: ${ROOT_PASSWORD:}
+    fullname: ${ROOT_FULLNAME:Administrator}
+  openai:
+    endpoint: ${OPENAI_ENDPOINT:}
+    key: ${OPENAI_KEY:}
+    model: ${OPENAI_MODEL:}

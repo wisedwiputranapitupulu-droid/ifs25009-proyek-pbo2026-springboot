@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:plantcare;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+app:
+  upload-dir: target/test-uploads
+  root:
+    username: admin
+    password: admin-test-123
+    fullname: Admin Test
+  openai:
+    endpoint: http://localhost:1
+    key: test
+    model: test
