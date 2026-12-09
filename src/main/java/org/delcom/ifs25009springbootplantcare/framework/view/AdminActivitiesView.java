@@ -14,6 +14,7 @@ import org.delcom.ifs25009springbootplantcare.usecase.CareLogUseCase;
 import org.delcom.ifs25009springbootplantcare.usecase.LeafDiagnosisUseCase;
 
 @Route(value = "user-movements", layout = MainLayout.class)
+@com.vaadin.flow.router.PageTitle("Aktivitas Semua User | PlantCare AI")
 public class AdminActivitiesView extends Div implements BeforeEnterObserver {
     private final CareLogUseCase logs;
     private final LeafDiagnosisUseCase diagnoses;

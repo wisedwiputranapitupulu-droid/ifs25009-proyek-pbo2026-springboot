@@ -53,7 +53,9 @@ public class MainLayout extends AppLayout {
         nav.setWidthFull();
         nav.setAlignItems(FlexComponent.Alignment.CENTER);
         nav.getStyle().set("padding", "0 1rem");
-        addToNavbar(new DrawerToggle(), nav);
+        com.vaadin.flow.component.html.Header header = new com.vaadin.flow.component.html.Header(new DrawerToggle(), nav);
+        header.getStyle().set("display", "flex").set("align-items", "center").set("width", "100%");
+        addToNavbar(header);
 
         SideNav side = new SideNav();
         side.addItem(new SideNavItem("Dashboard Tanaman", "", VaadinIcon.DASHBOARD.create()));
@@ -64,6 +66,16 @@ public class MainLayout extends AppLayout {
             side.addItem(new SideNavItem("Daftar Pengguna", "users", VaadinIcon.USERS.create()));
             side.addItem(new SideNavItem("Aktivitas Semua User", "user-movements", VaadinIcon.LIST_OL.create()));
         }
-        addToDrawer(side);
+        com.vaadin.flow.component.html.Nav sideNav = new com.vaadin.flow.component.html.Nav(side);
+        sideNav.getElement().setAttribute("aria-label", "Menu utama");
+        addToDrawer(sideNav);
+    }
+
+    @Override
+    public void showRouterLayoutContent(com.vaadin.flow.component.HasElement content) {
+        super.showRouterLayoutContent(content);
+        if (content != null) {
+            content.getElement().setAttribute("role", "main");
+        }
     }
 }
