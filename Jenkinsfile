@@ -3,32 +3,48 @@ pipeline {
     stages {
         stage('Checkout') { steps { checkout scm } }
         stage('Build & Test') {
-            steps { sh './mvnw -B clean verify' }
-            post { always { junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml' } }
+            steps {
+                sh 'chmod +x mvnw'
+                sh '''
+                    REPO="${MAVEN_LOCAL_REPO:-$WORKSPACE/.m2/repository}"
+                    mkdir -p "$REPO"
+                    ./mvnw -B clean verify -Pproduction -Dmaven.repo.local="$REPO"
+                '''
+            }
+            post { always {
+                junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+                archiveArtifacts allowEmptyArchive: true, artifacts: 'target/site/jacoco/**'
+            } }
         }
-        stage('Trivy') { steps { sh 'trivy fs --exit-code 1 --severity HIGH,CRITICAL .' } }
-        stage('SonarQube Analysis') {
-            steps { withSonarQubeEnv('SonarQube') { sh 'sonar-scanner' } }
-        }
+        stage('Trivy') { steps { sh 'trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --skip-dirs .m2 .' } }
+        stage('SonarQube Analysis') { steps { withSonarQubeEnv('SonarQube') { sh 'sonar-scanner' } } }
         stage('Quality Gate') {
             steps { timeout(time: 10, unit: 'MINUTES') { waitForQualityGate abortPipeline: true } }
         }
         stage('Package') {
+            steps { sh 'cp target/*-1.0.0.jar app.jar && zip -j latest-app.zip app.jar' }
+        }
+        stage('Publish') {
             steps {
-                sh '''
-                    ./mvnw -B -Pproduction package -DskipTests
-                    cp target/*-1.0.0.jar app.jar
-                    zip -j latest-app.zip app.jar
-                '''
+                archiveArtifacts artifacts: 'app.jar,latest-app.zip', fingerprint: true
+                echo "ARTIFACT_URL=${env.ARTIFACT_URL}"
             }
         }
-        stage('Publish') { steps { archiveArtifacts artifacts: 'app.jar,latest-app.zip', fingerprint: true } }
         stage('Deploy Delcom') {
             steps {
-                withCredentials([string(credentialsId: 'delcom-deploy-url', variable: 'DEPLOY_URL'),
-                                 string(credentialsId: 'delcom-deploy-token', variable: 'DEPLOY_TOKEN')]) {
-                    sh 'curl --fail -H "Authorization: Bearer $DEPLOY_TOKEN" -F "file=@latest-app.zip" "$DEPLOY_URL"'
-                }
+                sh '''
+                    curl --fail -sS -X POST -H "Authorization: Bearer $DEPLOY_TOKEN" "$URL_REDEPLOY"
+                    for i in $(seq 1 60); do
+                        sleep 10
+                        status=$(curl --fail -sS -H "Authorization: Bearer $DEPLOY_TOKEN" "$URL_PROGRESS")
+                        echo "$status"
+                        case "$status" in
+                            *FAILED*) exit 1 ;;
+                            *SUCCESS*) exit 0 ;;
+                        esac
+                    done
+                    exit 1
+                '''
             }
         }
     }

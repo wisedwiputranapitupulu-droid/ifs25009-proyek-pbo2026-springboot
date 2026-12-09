@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 @Route(value = "diagnosis", layout = MainLayout.class)
+@com.vaadin.flow.router.PageTitle("AI Diagnosis Daun | PlantCare AI")
 public class DiagnosisView extends Div implements BeforeEnterObserver {
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm");
     private final PlantUseCase plants;

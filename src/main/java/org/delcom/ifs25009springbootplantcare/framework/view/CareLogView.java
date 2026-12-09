@@ -25,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Route(value = "care-logs", layout = MainLayout.class)
+@com.vaadin.flow.router.PageTitle("Catat Perawatan | PlantCare AI")
 public class CareLogView extends Div implements BeforeEnterObserver {
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm");
     private final PlantUseCase plants;
