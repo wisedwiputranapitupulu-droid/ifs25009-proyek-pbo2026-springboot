@@ -11,6 +11,7 @@ import org.delcom.ifs25009springbootplantcare.framework.view.component.UiKit;
 import org.delcom.ifs25009springbootplantcare.usecase.UserUseCase;
 
 @Route(value = "users", layout = MainLayout.class)
+@com.vaadin.flow.router.PageTitle("Daftar Pengguna | PlantCare AI")
 public class AdminUsersView extends Div implements BeforeEnterObserver {
     private final UserUseCase users;
 
