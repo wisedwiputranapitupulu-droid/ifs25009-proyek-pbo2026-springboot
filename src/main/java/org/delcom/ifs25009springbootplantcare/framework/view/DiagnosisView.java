@@ -74,7 +74,15 @@ public class DiagnosisView extends Div implements BeforeEnterObserver {
                 analyze.setEnabled(true);
                 if (error != null) {
                     Throwable c = error.getCause() == null ? error : error.getCause();
-                    Notification.show("Diagnosa gagal: " + c.getMessage(), 5000, Notification.Position.MIDDLE);
+                    String message = c.getMessage();
+                    if (message == null || message.isBlank()) {
+                        message = "layanan AI sedang tidak tersedia";
+                    }
+                    if (message.toLowerCase().contains("http 500")
+                            || message.toLowerCase().contains("layanan ai gagal")) {
+                        message = "layanan AI sedang tidak tersedia. Silakan coba lagi sebentar.";
+                    }
+                    Notification.show("Diagnosa gagal: " + message, 5000, Notification.Position.MIDDLE);
                     return;
                 }
                 if (items == null || items.isEmpty()) { Notification.show("AI tidak mengembalikan hasil"); return; }
