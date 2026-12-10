@@ -6,7 +6,7 @@
   </parent>
   <groupId>org.delcom</groupId>
   <artifactId>ifs25009-proyek-pbo2026-springboot-plantcare</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.0-SNAPSHOT</version>
   <properties>
     <java.version>25</java.version>
     <vaadin.version>25.3.4</vaadin.version>
