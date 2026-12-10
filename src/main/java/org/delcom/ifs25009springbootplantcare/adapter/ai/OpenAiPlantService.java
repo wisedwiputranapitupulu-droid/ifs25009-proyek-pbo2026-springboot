@@ -3,7 +3,6 @@ package org.delcom.ifs25009springbootplantcare.adapter.ai;
 import org.delcom.ifs25009springbootplantcare.domain.entity.*;
 import org.delcom.ifs25009springbootplantcare.domain.exception.*;
 import org.delcom.ifs25009springbootplantcare.domain.port.*;
-import org.delcom.ifs25009springbootplantcare.domain.repository.*;
 import java.util.*;
 import java.io.IOException;
 import java.net.URI;
@@ -38,43 +37,16 @@ public class OpenAiPlantService implements IPlantAiService {
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
-                return fallback(symptoms, response.statusCode());
+                throw new DomainException("Layanan AI gagal: HTTP " + response.statusCode());
             }
             String content = text(mapper.readTree(response.body()).path("choices").path(0).path("message"), "content");
             return parse(content.replaceAll("```(json)?", "").strip());
-        } catch (IOException | JacksonException | IllegalArgumentException | DomainException e) {
-            return fallback(symptoms, null);
+        } catch (IOException | JacksonException | IllegalArgumentException e) {
+            throw new DomainException("Respons AI tidak valid atau layanan gagal");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return fallback(symptoms, null);
+            throw new DomainException("Permintaan AI terputus");
         }
-    }
-
-    private List<AiRecommendationItem> fallback(String symptoms, Integer statusCode) {
-        String lower = symptoms == null ? "" : symptoms.toLowerCase(Locale.ROOT);
-        AiRecommendationItem.Severity severity;
-        String diseaseName;
-        String treatment;
-        if (lower.contains("busuk") || lower.contains("layu") || lower.contains("rontok")
-                || lower.contains("kering total") || lower.contains("critical")) {
-            severity = AiRecommendationItem.Severity.CRITICAL;
-            diseaseName = "Perkiraan kerusakan berat";
-            treatment = "Pisahkan tanaman, buang bagian rusak, periksa akar dan kelembapan tanah, lalu konsultasikan pada ahli tanaman.";
-        } else if (lower.contains("cokelat") || lower.contains("hitam") || lower.contains("jamur")
-                || lower.contains("bercak") || lower.contains("lubang")) {
-            severity = AiRecommendationItem.Severity.MODERATE;
-            diseaseName = "Perkiraan bercak atau infeksi daun";
-            treatment = "Pangkas daun terdampak, hindari penyiraman di atas daun, tingkatkan sirkulasi udara, dan pantau perkembangan.";
-        } else {
-            severity = AiRecommendationItem.Severity.LOW;
-            diseaseName = "Perkiraan gangguan ringan";
-            treatment = "Periksa pencahayaan, kelembapan tanah, hama, dan nutrisi tanaman; pangkas bagian daun yang sangat rusak.";
-        }
-        String note = statusCode == null
-                ? "Hasil fallback lokal digunakan karena respons AI tidak tersedia."
-                : "Hasil fallback lokal digunakan karena layanan AI tidak tersedia (HTTP " + statusCode + ").";
-        return List.of(new AiRecommendationItem(diseaseName, severity, symptoms,
-                note + " " + treatment, 3));
     }
 
     private List<AiRecommendationItem> parse(String json) {
@@ -85,18 +57,25 @@ public class OpenAiPlantService implements IPlantAiService {
         } else {
             nodes.add(root);
         }
-        if (nodes.isEmpty()) {
-            throw new DomainException("AI tidak memberikan hasil");
+        List<AiRecommendationItem> items = nodes.stream().map(this::item).flatMap(Optional::stream).toList();
+        if (items.isEmpty()) {
+            throw new DomainException("AI tidak memberikan hasil yang valid");
         }
-        return nodes.stream().map(n -> {
-            JsonNode days = n.path("suggestedWateringDays");
-            if (!days.isInt() || days.intValue() <= 0) {
-                throw new DomainException("Field suggestedWateringDays tidak valid");
-            }
-            return new AiRecommendationItem(text(n, "diseaseName"),
+        return items;
+    }
+
+    private Optional<AiRecommendationItem> item(JsonNode n) {
+        JsonNode days = n.path("suggestedWateringDays");
+        if (!days.isInt() || days.intValue() <= 0) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(new AiRecommendationItem(text(n, "diseaseName"),
                     AiRecommendationItem.Severity.valueOf(text(n, "severity")), text(n, "symptoms"),
-                    text(n, "treatmentRecommendation"), days.intValue());
-        }).toList();
+                    text(n, "treatmentRecommendation"), days.intValue()));
+        } catch (DomainException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     private String text(JsonNode node, String field) {

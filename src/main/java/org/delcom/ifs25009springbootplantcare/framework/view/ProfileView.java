@@ -18,6 +18,7 @@ import org.delcom.ifs25009springbootplantcare.framework.view.component.UiKit;
 import org.delcom.ifs25009springbootplantcare.usecase.UserUseCase;
 
 @Route(value = "profile", layout = MainLayout.class)
+@com.vaadin.flow.router.PageTitle("Profil Saya | PlantCare AI")
 public class ProfileView extends Div implements BeforeEnterObserver {
     private final UserUseCase users;
     private final IFileStorage storage;

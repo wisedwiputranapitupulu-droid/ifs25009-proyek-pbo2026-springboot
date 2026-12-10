@@ -14,7 +14,14 @@ import org.springframework.core.annotation.Order;
 @com.vaadin.flow.component.page.Push
 @StyleSheet(com.vaadin.flow.theme.lumo.Lumo.STYLESHEET)
 @StyleSheet("context://plantcare.css")
+@com.vaadin.flow.component.page.Meta(name = "description",
+        content = "PlantCare AI: sistem manajemen perawatan tanaman dan diagnosis penyakit daun berbasis AI.")
 public class App implements AppShellConfigurator {
+    @Override
+    public void configurePage(com.vaadin.flow.server.AppShellSettings settings) {
+        settings.addFavIcon("icon", "icons/favicon.svg", "any");
+    }
+
     public static void main(String[] args) {
         DotEnv.load(java.nio.file.Path.of(".env"));
         SpringApplication.run(App.class, args);

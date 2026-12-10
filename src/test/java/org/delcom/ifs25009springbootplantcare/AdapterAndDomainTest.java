@@ -56,10 +56,11 @@ class AdapterAndDomainTest {
 
     @Test void dotEnvLoadAndIgnoreMissing() throws Exception {
         Path file = Files.createTempFile("plantcare", ".env");
-        Files.writeString(file, "# comment\nTEST_COPILOT_ALPHA=\"value\"\nSYSTEMROOT=ignored\nBADLINE\nSINGLE='single'\nSHORT=\nMISMATCH=\"value'\nMISMATCH2='value\"\n");
+        Files.writeString(file, "# comment\nTEST_COPILOT_ALPHA=\"value\"\nPATH=ignored\nBADLINE\nSINGLE='single'\nSHORT=\nMISMATCH=\"value'\nMISMATCH2='value\"\n");
         DotEnv.load(file);
         assertEquals("value", System.getProperty("TEST_COPILOT_ALPHA"));
         assertEquals("single", System.getProperty("SINGLE"));
+        assertNull(System.getProperty("PATH"));
         System.setProperty("TEST_PROPERTY_ALREADY_SET", "original");
         Path existing = Files.createTempFile("plantcare-existing", ".env");
         Files.writeString(existing, "TEST_PROPERTY_ALREADY_SET=new");

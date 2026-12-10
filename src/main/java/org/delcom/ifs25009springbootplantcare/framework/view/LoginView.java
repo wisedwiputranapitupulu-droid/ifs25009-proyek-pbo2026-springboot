@@ -19,8 +19,10 @@ import org.delcom.ifs25009springbootplantcare.usecase.AuthUseCase;
 
 @Route("login")
 @AnonymousAllowed
+@com.vaadin.flow.router.PageTitle("Masuk | PlantCare AI")
 public class LoginView extends Div implements BeforeEnterObserver {
     public LoginView(AuthUseCase auth) {
+        getElement().setAttribute("role", "main");
         addClassName("login-bg");
         TextField username = new TextField("Username");
         username.getElement().executeJs("this.querySelector('input')?.setAttribute('id','login-username')");
