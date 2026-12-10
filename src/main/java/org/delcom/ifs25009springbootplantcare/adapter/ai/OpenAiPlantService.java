@@ -20,12 +20,36 @@ public class OpenAiPlantService implements IPlantAiService {
     private final String key;
     private final String model;
     private final ObjectMapper mapper = new ObjectMapper();
+    private static final int MAX_ATTEMPTS = 3;
+    private final long retryDelayMs;
+
+    private static boolean retryable(int status) {
+        return status == 429 || status >= 500;
+    }
 
     public OpenAiPlantService(HttpClient client, String endpoint, String key, String model) {
+        this(client, endpoint, key, model, 800);
+    }
+
+    public OpenAiPlantService(HttpClient client, String endpoint, String key, String model, long retryDelayMs) {
+        this.retryDelayMs = retryDelayMs;
         this.client = client;
-        this.endpoint = endpoint;
-        this.key = key;
-        this.model = model;
+        this.endpoint = resolveEndpoint(endpoint);
+        this.key = key.strip();
+        this.model = model.strip();
+    }
+
+    /** Menerima base URL (mis. .../api/v1) maupun URL lengkap; selalu mengarah ke /chat/completions. */
+    static String resolveEndpoint(String raw) {
+        String url = raw.strip();
+        while (url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        return url.endsWith("/chat/completions") ? url : url + "/chat/completions";
+    }
+
+    private static String detail(String body) {
+        return body == null ? "" : " - " + body.substring(0, Math.min(300, body.length()));
     }
 
     public List<AiRecommendationItem> diagnose(String symptoms) {
@@ -36,8 +60,12 @@ public class OpenAiPlantService implements IPlantAiService {
                     .header("Authorization", "Bearer " + key).header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            for (int attempt = 1; attempt < MAX_ATTEMPTS && retryable(response.statusCode()); attempt++) {
+                Thread.sleep(retryDelayMs * attempt);
+                response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            }
             if (response.statusCode() != 200) {
-                throw new DomainException("Layanan AI gagal: HTTP " + response.statusCode());
+                throw new DomainException("Layanan AI gagal: HTTP " + response.statusCode() + detail(response.body()));
             }
             String content = text(mapper.readTree(response.body()).path("choices").path(0).path("message"), "content");
             return parse(content.replaceAll("```(json)?", "").strip());

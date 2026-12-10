@@ -44,7 +44,9 @@ public class AppConfig implements WebMvcConfigurer {
             @Value("${app.openai.model:test}") String model) {
         return endpoint == null || endpoint.isBlank()
                 ? new InMemoryPlantAiService()
-                : new OpenAiPlantService(HttpClient.newBuilder().build(), endpoint, key, model);
+                : new org.delcom.ifs25009springbootplantcare.adapter.ai.ResilientPlantAiService(
+                        new OpenAiPlantService(HttpClient.newBuilder().build(), endpoint, key, model),
+                        new org.delcom.ifs25009springbootplantcare.adapter.ai.RuleBasedPlantAiService());
     }
     @Bean public AuthUseCase authUseCase(IUserRepository users, IPasswordHasher hasher) { return new AuthUseCase(users, hasher); }
     @Bean public UserUseCase userUseCase(IUserRepository users, IPasswordHasher hasher) { return new UserUseCase(users, hasher); }
