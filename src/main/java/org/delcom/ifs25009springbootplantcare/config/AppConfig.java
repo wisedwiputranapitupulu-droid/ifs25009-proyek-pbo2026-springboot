@@ -3,11 +3,14 @@ package org.delcom.ifs25009springbootplantcare.config;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 
 import javax.sql.DataSource;
 
 import org.delcom.ifs25009springbootplantcare.adapter.ai.InMemoryPlantAiService;
 import org.delcom.ifs25009springbootplantcare.adapter.ai.OpenAiPlantService;
+import org.delcom.ifs25009springbootplantcare.adapter.ai.ResilientPlantAiService;
+import org.delcom.ifs25009springbootplantcare.adapter.ai.RuleBasedPlantAiService;
 import org.delcom.ifs25009springbootplantcare.adapter.repository.*;
 import org.delcom.ifs25009springbootplantcare.adapter.security.BCryptPasswordHasher;
 import org.delcom.ifs25009springbootplantcare.adapter.storage.LocalFileStorage;
@@ -28,6 +31,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 public class AppConfig implements WebMvcConfigurer {
+
+    private static final Duration AI_CONNECT_TIMEOUT = Duration.ofSeconds(10);
+
     @Bean public JdbcTemplate jdbcTemplate(DataSource dataSource) { return new JdbcTemplate(dataSource); }
     @Bean public IUserRepository userRepository(JdbcTemplate jdbc) { return new JdbcUserRepository(jdbc); }
     @Bean public IPlantRepository plantRepository(JdbcTemplate jdbc) { return new JdbcPlantRepository(jdbc); }
@@ -35,19 +41,29 @@ public class AppConfig implements WebMvcConfigurer {
     @Bean public ILeafDiagnosisRepository leafDiagnosisRepository(JdbcTemplate jdbc) { return new JdbcLeafDiagnosisRepository(jdbc); }
     @Bean public IPasswordHasher passwordHasher() { return new BCryptPasswordHasher(); }
     @Bean public Clock clock() { return Clock.systemDefaultZone(); }
+
     @Bean public IFileStorage fileStorage(@Value("${app.upload-dir:uploads}") String dir) {
         return new LocalFileStorage(Path.of(dir));
     }
-    @Bean public IPlantAiService plantAiService(
+
+    @Bean
+    public IPlantAiService plantAiService(
             @Value("${app.openai.endpoint:}") String endpoint,
             @Value("${app.openai.key:}") String key,
             @Value("${app.openai.model:test}") String model) {
-        return endpoint == null || endpoint.isBlank()
-                ? new InMemoryPlantAiService()
-                : new org.delcom.ifs25009springbootplantcare.adapter.ai.ResilientPlantAiService(
-                        new OpenAiPlantService(HttpClient.newBuilder().build(), endpoint, key, model),
-                        new org.delcom.ifs25009springbootplantcare.adapter.ai.RuleBasedPlantAiService());
+        // Tanpa endpoint, pakai implementasi in-memory agar app tetap jalan.
+        if (endpoint == null || endpoint.isBlank()) {
+            return new InMemoryPlantAiService();
+        }
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(AI_CONNECT_TIMEOUT)
+                .build();
+        // Panggil AI dulu; kalau gagal, jatuh ke rule-based.
+        return new ResilientPlantAiService(
+                new OpenAiPlantService(client, endpoint.trim(), key, model),
+                new RuleBasedPlantAiService());
     }
+
     @Bean public AuthUseCase authUseCase(IUserRepository users, IPasswordHasher hasher) { return new AuthUseCase(users, hasher); }
     @Bean public UserUseCase userUseCase(IUserRepository users, IPasswordHasher hasher) { return new UserUseCase(users, hasher); }
     @Bean public PlantUseCase plantUseCase(IPlantRepository plants, ICareLogRepository logs, ILeafDiagnosisRepository diagnoses, Clock clock) {
@@ -60,6 +76,7 @@ public class AppConfig implements WebMvcConfigurer {
     @Bean public PlantAiUseCase plantAiUseCase(IPlantAiService ai, ILeafDiagnosisRepository diagnoses, PlantUseCase plants, Clock clock) {
         return new PlantAiUseCase(ai, diagnoses, plants, clock);
     }
+
     @Bean
     @Order(2)
     public ApplicationRunner seedRunner(AuthUseCase auth, IPlantRepository plants, IPasswordHasher hasher,
@@ -88,6 +105,7 @@ public class AppConfig implements WebMvcConfigurer {
             }
         };
     }
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         String dir = System.getProperty("app.upload-dir",

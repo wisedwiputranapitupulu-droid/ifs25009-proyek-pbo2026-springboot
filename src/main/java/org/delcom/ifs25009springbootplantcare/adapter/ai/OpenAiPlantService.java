@@ -15,17 +15,13 @@ public class OpenAiPlantService implements IPlantAiService {
     private static final String PROMPT = "Anda ahli penyakit tanaman. Balas HANYA JSON array tanpa markdown: "
             + "[{\"diseaseName\":string,\"severity\":\"HEALTHY|LOW|MODERATE|HIGH|CRITICAL\",\"symptoms\":string,"
             + "\"treatmentRecommendation\":string,\"suggestedWateringDays\":int}]";
+    private static final int MAX_ATTEMPTS = 3;
     private final HttpClient client;
     private final String endpoint;
     private final String key;
     private final String model;
-    private final ObjectMapper mapper = new ObjectMapper();
-    private static final int MAX_ATTEMPTS = 3;
     private final long retryDelayMs;
-
-    private static boolean retryable(int status) {
-        return status == 429 || status >= 500;
-    }
+    private final ObjectMapper mapper = new ObjectMapper();
 
     public OpenAiPlantService(HttpClient client, String endpoint, String key, String model) {
         this(client, endpoint, key, model, 800);
@@ -46,6 +42,10 @@ public class OpenAiPlantService implements IPlantAiService {
             url = url.substring(0, url.length() - 1);
         }
         return url.endsWith("/chat/completions") ? url : url + "/chat/completions";
+    }
+
+    private static boolean retryable(int status) {
+        return status == 429 || status >= 500;
     }
 
     private static String detail(String body) {
