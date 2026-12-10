@@ -32,19 +32,10 @@ pipeline {
         }
         stage('Deploy Delcom') {
             steps {
-                sh '''
-                    curl --fail -sS -X POST -H "Authorization: Bearer $DEPLOY_TOKEN" "$URL_REDEPLOY"
-                    for i in $(seq 1 60); do
-                        sleep 10
-                        status=$(curl --fail -sS -H "Authorization: Bearer $DEPLOY_TOKEN" "$URL_PROGRESS")
-                        echo "$status"
-                        case "$status" in
-                            *FAILED*) exit 1 ;;
-                            *SUCCESS*) exit 0 ;;
-                        esac
-                    done
-                    exit 1
-                '''
+                withCredentials([string(credentialsId: 'delcom-deploy-url', variable: 'DEPLOY_URL'),
+                                 string(credentialsId: 'delcom-deploy-token', variable: 'DEPLOY_TOKEN')]) {
+                    sh 'curl --fail -H "Authorization: Bearer $DEPLOY_TOKEN" -F "file=@latest-app.zip" "$DEPLOY_URL"'
+                }
             }
         }
     }
