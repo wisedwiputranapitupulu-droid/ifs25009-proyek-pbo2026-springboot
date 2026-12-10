@@ -19,8 +19,10 @@ import org.delcom.ifs25009springbootplantcare.usecase.AuthUseCase;
 
 @Route("register")
 @AnonymousAllowed
+@com.vaadin.flow.router.PageTitle("Daftar Akun | PlantCare AI")
 public class RegisterView extends Div implements BeforeEnterObserver {
     public RegisterView(AuthUseCase auth) {
+        getElement().setAttribute("role", "main");
         addClassName("login-bg");
         TextField username = new TextField("Username");
         TextField fullName = new TextField("Nama lengkap");

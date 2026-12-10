@@ -73,4 +73,10 @@ class AppContextTest {
         nullPasswordRunner.run(null);
         assertFalse(plantsRepo.findAll().isEmpty());
     }
+
+    @Test void appShellRegistersFavicon() {
+        var settings = org.mockito.Mockito.mock(com.vaadin.flow.server.AppShellSettings.class);
+        new App().configurePage(settings);
+        org.mockito.Mockito.verify(settings).addFavIcon("icon", "icons/favicon.svg", "any");
+    }
 }

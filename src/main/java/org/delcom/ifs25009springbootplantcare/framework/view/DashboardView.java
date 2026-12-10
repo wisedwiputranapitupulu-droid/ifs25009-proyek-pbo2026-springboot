@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Locale;
 
 @Route(value = "", layout = MainLayout.class)
+@com.vaadin.flow.router.PageTitle("Dashboard Tanaman | PlantCare AI")
 public class DashboardView extends Div implements BeforeEnterObserver {
     private final Grid<Plant> grid = new Grid<>(Plant.class, false);
     private final TextField search = new TextField();
