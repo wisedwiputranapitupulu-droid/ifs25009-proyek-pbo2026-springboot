@@ -1,6 +1,7 @@
 package org.delcom.ifs25009springbootplantcare.adapter.ai;
 
 import org.delcom.ifs25009springbootplantcare.domain.entity.AiRecommendationItem;
+import org.delcom.ifs25009springbootplantcare.domain.exception.DomainException;
 import org.delcom.ifs25009springbootplantcare.domain.port.IPlantAiService;
 import java.util.List;
 import java.util.logging.Level;
@@ -20,7 +21,7 @@ public class ResilientPlantAiService implements IPlantAiService {
     public List<AiRecommendationItem> diagnose(String symptoms) {
         try {
             return primary.diagnose(symptoms);
-        } catch (RuntimeException e) {
+        } catch (DomainException e) {
             LOG.log(Level.WARNING, "Layanan AI utama gagal, memakai cadangan: {0}", e.getMessage());
             return fallback.diagnose(symptoms);
         }

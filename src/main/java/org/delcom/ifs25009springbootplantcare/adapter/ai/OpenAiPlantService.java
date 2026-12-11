@@ -31,8 +31,8 @@ public class OpenAiPlantService implements IPlantAiService {
         this.retryDelayMs = retryDelayMs;
         this.client = client;
         this.endpoint = resolveEndpoint(endpoint);
-        this.key = key == null ? "" : key.strip();
-        this.model = model == null ? "" : model.strip();
+        this.key = key.strip();
+        this.model = model.strip();
     }
 
     /** Menerima base URL (mis. .../api/v1) maupun URL lengkap; selalu mengarah ke /chat/completions. */
@@ -53,12 +53,6 @@ public class OpenAiPlantService implements IPlantAiService {
     }
 
     public List<AiRecommendationItem> diagnose(String symptoms) {
-        if (key.isBlank()) {
-            throw new DomainException("Kunci layanan AI belum dikonfigurasi");
-        }
-        if (model.isBlank()) {
-            throw new DomainException("Model layanan AI belum dikonfigurasi");
-        }
         try {
             String body = mapper.writeValueAsString(Map.of("model", model, "messages", List.of(
                     Map.of("role", "system", "content", PROMPT), Map.of("role", "user", "content", symptoms))));

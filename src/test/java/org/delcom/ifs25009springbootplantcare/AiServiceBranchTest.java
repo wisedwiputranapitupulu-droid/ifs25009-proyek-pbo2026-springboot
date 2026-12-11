@@ -33,7 +33,7 @@ class AiServiceBranchTest {
     }
 
     private static String completion(String content) {
-        String escaped = content.replace("\\", "\\\\").replace("\"", "\\\"");
+        String escaped = content.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
         return "{\"choices\":[{\"message\":{\"content\":\"" + escaped + "\"}}]}";
     }
 
@@ -50,9 +50,11 @@ class AiServiceBranchTest {
 
     @SuppressWarnings("unchecked")
     @Test void retriesTooManyRequestsThenSucceeds() throws Exception {
+        HttpResponse<String> limited = response(429, "limit");
+        HttpResponse<String> ok = response(200, completion("[" + VALID_ITEM + "]"));
         HttpClient client = mock(HttpClient.class);
         when(client.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenReturn(response(429, "limit"), response(200, completion("[" + VALID_ITEM + "]")));
+                .thenReturn(limited, ok);
         assertEquals("Karat", service(client).diagnose("x").getFirst().diseaseName());
         verify(client, times(2)).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
     }
