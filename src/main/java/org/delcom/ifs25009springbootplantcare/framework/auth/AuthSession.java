@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -24,12 +25,13 @@ public final class AuthSession {
 
     private static final String REMEMBER_COOKIE = "plantcare.remember";
     private static final String FALLBACK_SECRET = UUID.randomUUID().toString();
-    private static volatile Function<Integer, Optional<User>> userLookup = id -> Optional.empty();
+    private static final AtomicReference<Function<Integer, Optional<User>>> USER_LOOKUP =
+            new AtomicReference<>(id -> Optional.empty());
 
     private AuthSession() {}
 
     public static void setUserLookup(Function<Integer, Optional<User>> lookup) {
-        userLookup = lookup;
+        USER_LOOKUP.set(lookup);
     }
 
     private static String secret() {
@@ -65,7 +67,7 @@ public final class AuthSession {
                                 parts[1].getBytes(StandardCharsets.UTF_8))) {
                             return Optional.<User>empty();
                         }
-                        return userLookup.apply(id);
+                        return USER_LOOKUP.get().apply(id);
                     } catch (NumberFormatException e) {
                         return Optional.<User>empty();
                     }

@@ -14,7 +14,7 @@ import java.util.Locale;
 /** Upload gambar (JPG/PNG/WebP, maks 5MB) dengan preview 120x120. File baru disimpan lewat IFileStorage saat tombol Simpan. */
 public class ImageUploadField extends VerticalLayout {
     public static final long MAX_BYTES = 5L * 1024 * 1024;
-    private volatile byte[] data;
+    private byte[] data;
     private volatile String fileName;
     private final Image preview = new Image();
 
