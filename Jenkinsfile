@@ -203,7 +203,36 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 timeout(time: 30, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                    script {
+                        def qg = waitForQualityGate abortPipeline: false
+                        if (qg.status != 'OK') {
+                            // Cetak penyebab gate gagal ke console agar terlihat tanpa membuka dashboard.
+                            withSonarQubeEnv('SonarQube') {
+                                sh '''
+                                    set +e
+                                    KEY=ifs25009-proyek-pbo2026-springboot
+                                    api() { curl -s -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/$1"; }
+
+                                    echo "=== Kondisi Quality Gate ==="
+                                    api "qualitygates/project_status?projectKey=$KEY" | sed 's/},{/},\\n{/g'
+
+                                    echo ""
+                                    echo "=== Issues terbuka ==="
+                                    api "issues/search?componentKeys=$KEY&resolved=false&ps=100" | grep -oE '"(rule|component|line|message)":("[^"]*"|[0-9]+)'
+
+                                    echo ""
+                                    echo "=== Security Hotspots belum ditinjau ==="
+                                    api "hotspots/search?projectKey=$KEY&status=TO_REVIEW&ps=100" | grep -oE '"(component|line|message|securityCategory)":("[^"]*"|[0-9]+)'
+
+                                    echo ""
+                                    echo "=== Duplikasi & coverage kode baru ==="
+                                    api "measures/component?component=$KEY&metricKey=new_duplicated_lines_density,new_coverage,new_violations,new_security_hotspots_reviewed"
+                                    exit 0
+                                '''
+                            }
+                            error "Pipeline aborted due to quality gate failure: ${qg.status}"
+                        }
+                    }
                 }
             }
         }
