@@ -34,13 +34,13 @@ class AdapterAndDomainExtraTest {
         plants.deleteById(p.id());
 
         var logs = new InMemoryCareLogRepository();
-        var log = logs.save(new CareLog(null, 1, 1, CareLog.Type.PEST_CONTROL, "", null, LocalDateTime.now()));
+        logs.save(new CareLog(null, 1, 1, CareLog.Type.PEST_CONTROL, "", null, LocalDateTime.now()));
         assertEquals(1, logs.findByPlantId(1).size());
         logs.deleteByPlantId(1);
         assertTrue(logs.findAll().isEmpty());
 
         var diagnoses = new InMemoryLeafDiagnosisRepository();
-        var d = diagnoses.save(new LeafDiagnosis(null, 1, 1, "", "D",
+        diagnoses.save(new LeafDiagnosis(null, 1, 1, "", "D",
                 AiRecommendationItem.Severity.HEALTHY, "s", "t", LocalDateTime.now()));
         assertEquals(1, diagnoses.findByPlantId(1).size());
         diagnoses.deleteByPlantId(1);
