@@ -1,5 +1,9 @@
 server:
   port: ${PORT:8080}
+  compression:
+    enabled: true
+    min-response-size: 1KB
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/proyek_pbo2026_plantcare}

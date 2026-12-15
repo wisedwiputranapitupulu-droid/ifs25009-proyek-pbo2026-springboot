@@ -23,6 +23,10 @@ public final class GardenPanel {
 
         Div days = new Div();
         days.addClassName("agenda");
+        // Area yang bisa digulir harus dapat dijangkau keyboard dan punya nama.
+        days.getElement().setAttribute("tabindex", "0");
+        days.getElement().setAttribute("role", "group");
+        days.getElement().setAttribute("aria-label", "Agenda siram 7 hari");
         var format = DateTimeFormatter.ofPattern("EEE d/M", Locale.forLanguageTag("id-ID"));
         for (var day : insight.agenda()) {
             Div column = new Div(new Span(day.date().format(format)));
