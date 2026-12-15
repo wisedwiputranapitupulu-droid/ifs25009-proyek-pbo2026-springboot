@@ -1,6 +1,7 @@
 package org.delcom.ifs25009springbootplantcare.framework.view;
 
 import org.delcom.ifs25009springbootplantcare.adapter.presenter.GardenInsight;
+import org.delcom.ifs25009springbootplantcare.framework.view.component.CareTip;
 import org.delcom.ifs25009springbootplantcare.framework.view.component.GardenPanel;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
@@ -83,12 +84,15 @@ public class DashboardView extends Div implements BeforeEnterObserver {
         toolbar.setDefaultVerticalComponentAlignment(com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.END);
         toolbar.getStyle().set("flex-wrap", "wrap");
 
+        Span tip = new Span("Tips hari ini: " + CareTip.random());
+        tip.addClassName("muted");
+
         configureGrid();
         grid.setAllRowsVisible(true);
         add(UiKit.page(
                 UiKit.header("Dashboard Koleksi Tanaman",
                         "Pantau jadwal penyiraman, status kesehatan, dan perawatan tanaman Anda", add),
-                kpis, insight, UiKit.card(toolbar, grid)));
+                kpis, tip, insight, UiKit.card(toolbar, grid)));
     }
 
     private void configureGrid() {
