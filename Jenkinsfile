@@ -252,7 +252,7 @@ pipeline {
 
                                     echo ""
                                     echo "=== Duplikasi & coverage kode baru ==="
-                                    api "measures/component?component=$KEY&metricKey=new_duplicated_lines_density,new_coverage,new_violations,new_security_hotspots_reviewed"
+                                    api "measures/component?component=$KEY&metricKeys=new_duplicated_lines_density,new_coverage,new_violations,new_security_hotspots_reviewed"
                                     exit 0
                                 '''
                             }

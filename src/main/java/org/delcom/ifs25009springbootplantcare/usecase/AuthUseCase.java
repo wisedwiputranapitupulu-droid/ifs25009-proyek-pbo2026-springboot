@@ -6,7 +6,6 @@ import org.delcom.ifs25009springbootplantcare.domain.port.*;
 import org.delcom.ifs25009springbootplantcare.domain.repository.*;
 
 public class AuthUseCase {
-    private final java.util.Random random = new java.util.Random();
     private final IUserRepository users;
     private final IPasswordHasher hasher;
 
