@@ -3,3 +3,17 @@ target/
 uploads/
 node_modules/
 .m2/
+
+# Vaadin generated / build artifacts (dibuat ulang saat build)
+src/main/frontend/generated/
+.vaadin/
+vite.generated.ts
+vite.config.ts
+package.json
+package-lock.json
+tsconfig.json
+types.d.ts
+.trivy-cache/
+trivy-results.sarif
+latest-app.zip
+app.jar

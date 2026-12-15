@@ -19,6 +19,30 @@ pipeline {
     stages {
 
         // ============================================================
+        // PREPARE WORKSPACE
+        // Stage Build/Package berjalan sebagai root, sehingga file di workspace
+        // (target/, src/main/frontend/generated/, dll.) bisa dimiliki root dan
+        // membuat 'git checkout' gagal "unable to unlink ... Permission denied".
+        // Kembalikan kepemilikan ke user Jenkins (1000:1000) sebelum checkout.
+        // ============================================================
+        stage('Prepare Workspace') {
+            agent {
+                docker {
+                    image 'alpine:3.21'
+                    reuseNode true
+                    args '-u root'
+                }
+            }
+
+            steps {
+                sh '''
+                    chown -R 1000:1000 "$WORKSPACE" || true
+                    chmod -R u+rwX "$WORKSPACE" || true
+                '''
+            }
+        }
+
+        // ============================================================
         // CHECKOUT
         // ============================================================
         stage('Checkout') {
@@ -75,6 +99,8 @@ pipeline {
 
             post {
                 always {
+                    // Kembalikan owner file hasil build (dibuat oleh root) ke user Jenkins
+                    sh 'chown -R 1000:1000 . || true'
                     junit(
                         allowEmptyResults: true,
                         testResults: 'target/surefire-reports/*.xml'
@@ -285,6 +311,12 @@ pipeline {
                     echo "=== Package Content ==="
                     unzip -l latest-app.zip
                 '''
+            }
+
+            post {
+                always {
+                    sh 'chown -R 1000:1000 . || true'
+                }
             }
         }
 
